@@ -3,6 +3,7 @@ const STORAGE_KEYS = {
   APPLICATIONS: 'applyflow_applications',
   VIEW: 'applyflow_view',
   VISITOR_ID: 'applyflow_visitor_id',
+  FOLLOWUP_STATE: 'applyflow_followup_state',
 };
 
 export function getOrCreateVisitorId() {
@@ -55,6 +56,28 @@ export function saveApplications(applications) {
   }
 }
 
+export function loadFollowUpState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.FOLLOWUP_STATE);
+    if (!raw) return { completed: {}, snoozed: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      completed: parsed.completed || {},
+      snoozed: parsed.snoozed || {},
+    };
+  } catch {
+    return { completed: {}, snoozed: {} };
+  }
+}
+
+export function saveFollowUpState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.FOLLOWUP_STATE, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors in demo mode
+  }
+}
+
 export function loadView() {
   try {
     return localStorage.getItem(STORAGE_KEYS.VIEW) || 'landing';
@@ -76,6 +99,7 @@ export function clearDemoState() {
     localStorage.removeItem(STORAGE_KEYS.USER);
     localStorage.removeItem(STORAGE_KEYS.APPLICATIONS);
     localStorage.removeItem(STORAGE_KEYS.VIEW);
+    localStorage.removeItem(STORAGE_KEYS.FOLLOWUP_STATE);
   } catch {
     // Ignore storage errors
   }

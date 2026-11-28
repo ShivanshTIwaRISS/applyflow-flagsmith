@@ -18,6 +18,14 @@ export const APPLICATION_STATUSES = [
   'Offer',
 ];
 
+function daysAgoIso(days) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function hoursFromNowIso(hours) {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
 export const SAMPLE_APPLICATIONS = [
   {
     id: 'app-1',
@@ -25,8 +33,10 @@ export const SAMPLE_APPLICATIONS = [
     role: 'Software Engineering Intern',
     location: 'San Francisco, CA (Hybrid)',
     status: 'Interviewing',
-    appliedDate: '2026-11-12',
-    notes: 'Completed technical screen; system design round next.',
+    appliedDate: daysAgoIso(14).slice(0, 10),
+    lastUpdatedAt: daysAgoIso(2),
+    interviewAt: hoursFromNowIso(26),
+    notes: 'Completed technical screen; system design round scheduled soon.',
   },
   {
     id: 'app-2',
@@ -34,8 +44,9 @@ export const SAMPLE_APPLICATIONS = [
     role: 'Frontend Engineering Intern',
     location: 'Remote',
     status: 'Applied',
-    appliedDate: '2026-11-18',
-    notes: 'Submitted portfolio and GitHub profile.',
+    appliedDate: daysAgoIso(10).slice(0, 10),
+    lastUpdatedAt: daysAgoIso(10),
+    notes: 'Submitted portfolio and GitHub profile. Waiting on recruiter response.',
   },
   {
     id: 'app-3',
@@ -43,7 +54,8 @@ export const SAMPLE_APPLICATIONS = [
     role: 'Product Engineering Intern',
     location: 'New York, NY',
     status: 'Saved',
-    appliedDate: '2026-11-24',
+    appliedDate: daysAgoIso(8).slice(0, 10),
+    lastUpdatedAt: daysAgoIso(8),
     notes: 'Drafting cover note before final submission.',
   },
   {
@@ -52,7 +64,8 @@ export const SAMPLE_APPLICATIONS = [
     role: 'Full Stack Engineering Intern',
     location: 'Remote',
     status: 'Offer',
-    appliedDate: '2026-10-29',
-    notes: 'Summer 2027 cohort offer received.',
+    appliedDate: daysAgoIso(28).slice(0, 10),
+    lastUpdatedAt: daysAgoIso(2),
+    notes: 'Summer cohort offer received.',
   },
 ];

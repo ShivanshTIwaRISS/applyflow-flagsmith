@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "simulate": "node scripts/simulate-traffic.mjs"
+    "simulate": "node scripts/simulate-traffic.mjs",
+    "simulate:followup": "node scripts/simulate-followup-traffic.mjs"
   },
   "dependencies": {
     "@flagsmith/flagsmith": "^12.6.0",

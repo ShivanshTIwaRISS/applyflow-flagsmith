@@ -8,9 +8,11 @@ import { SAMPLE_APPLICATIONS } from './data/sampleApplications';
 import {
   clearDemoState,
   loadApplications,
+  loadFollowUpState,
   loadUser,
   loadView,
   saveApplications,
+  saveFollowUpState,
   saveUser,
   saveView,
 } from './utils/storage';
@@ -74,6 +76,7 @@ export default function App({ visitorId }) {
   const [applications, setApplications] = useState(() =>
     loadApplications(SAMPLE_APPLICATIONS)
   );
+  const [followUpState, setFollowUpState] = useState(() => loadFollowUpState());
   const [view, setView] = useState(() => {
     const savedUser = loadUser();
     if (!savedUser) return 'landing';
@@ -111,9 +114,12 @@ export default function App({ visitorId }) {
   }
 
   function handleUpdateStatus(appId, nextStatus) {
+    const nowIso = new Date().toISOString();
     setApplications((prev) => {
       const updated = prev.map((app) =>
-        app.id === appId ? { ...app, status: nextStatus } : app
+        app.id === appId
+          ? { ...app, status: nextStatus, lastUpdatedAt: nowIso }
+          : app
       );
       saveApplications(updated);
       return updated;
@@ -128,10 +134,51 @@ export default function App({ visitorId }) {
     });
   }
 
+  function handleCompleteFollowUp(item) {
+    const completedAt = new Date().toISOString();
+    setFollowUpState((prev) => {
+      if (prev.completed?.[item.actionKey]) {
+        return prev;
+      }
+      const nextSnoozed = { ...prev.snoozed };
+      delete nextSnoozed[item.actionKey];
+
+      const nextState = {
+        completed: {
+          ...prev.completed,
+          [item.actionKey]: {
+            completedAt,
+            company: item.company,
+            action: item.suggestedAction,
+          },
+        },
+        snoozed: nextSnoozed,
+      };
+      saveFollowUpState(nextState);
+      return nextState;
+    });
+  }
+
+  function handleSnoozeFollowUp(item) {
+    const snoozedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    setFollowUpState((prev) => {
+      const nextState = {
+        ...prev,
+        snoozed: {
+          ...prev.snoozed,
+          [item.actionKey]: snoozedUntil,
+        },
+      };
+      saveFollowUpState(nextState);
+      return nextState;
+    });
+  }
+
   function handleResetDemo() {
     clearDemoState();
     setUser(null);
     setApplications(SAMPLE_APPLICATIONS);
+    setFollowUpState({ completed: {}, snoozed: {} });
     setView('landing');
   }
 
@@ -149,9 +196,13 @@ export default function App({ visitorId }) {
         {view === 'dashboard' && user && (
           <Dashboard
             user={user}
+            visitorId={visitorId}
             applications={applications}
+            followUpState={followUpState}
             onUpdateStatus={handleUpdateStatus}
             onAddApplication={handleAddApplication}
+            onCompleteFollowUp={handleCompleteFollowUp}
+            onSnoozeFollowUp={handleSnoozeFollowUp}
           />
         )}
       </main>

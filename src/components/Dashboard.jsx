@@ -1,5 +1,9 @@
 import { useState } from 'react';
+import { useExperiment, useFlagsmith } from '@flagsmith/flagsmith/react';
 import { APPLICATION_STATUSES } from '../data/sampleApplications';
+import { formatShortDate } from '../utils/followUpRadar';
+import ExperimentIntelligenceCenter from './ExperimentIntelligenceCenter';
+import FollowUpRadar from './FollowUpRadar';
 
 const STATUS_CLASS = {
   Saved: 'status-saved',
@@ -10,10 +14,23 @@ const STATUS_CLASS = {
 
 export default function Dashboard({
   user,
+  visitorId,
   applications,
+  followUpState,
   onUpdateStatus,
   onAddApplication,
+  onCompleteFollowUp,
+  onSnoozeFollowUp,
 }) {
+  const flagsmith = useFlagsmith();
+  // Evaluates 'followup_radar_experiment' and records exposure for `visitorId`
+  const experimentFlag = useExperiment('followup_radar_experiment');
+  const isExperimentLoading = experimentFlag === null;
+  const assignedVariant =
+    experimentFlag?.value === 'followup_radar'
+      ? 'followup_radar'
+      : 'standard_dashboard';
+
   const [filter, setFilter] = useState('All');
   const [showAddForm, setShowAddForm] = useState(false);
   const [newApp, setNewApp] = useState({
@@ -35,6 +52,8 @@ export default function Dashboard({
     return acc;
   }, {});
 
+  const totalApps = applications.length;
+
   function handleCreate(event) {
     event.preventDefault();
     if (!newApp.company.trim() || !newApp.role.trim()) {
@@ -42,13 +61,15 @@ export default function Dashboard({
       return;
     }
 
+    const nowIso = new Date().toISOString();
     onAddApplication({
       id: `app-${Date.now()}`,
       company: newApp.company.trim(),
       role: newApp.role.trim(),
       location: newApp.location.trim() || 'Remote',
       status: newApp.status,
-      appliedDate: new Date().toISOString().slice(0, 10),
+      appliedDate: nowIso.slice(0, 10),
+      lastUpdatedAt: nowIso,
       notes: newApp.notes.trim(),
     });
 
@@ -61,6 +82,24 @@ export default function Dashboard({
     });
     setFormError('');
     setShowAddForm(false);
+  }
+
+  function handleCompleteAction(item) {
+    // Prevent duplicate conversion firing for the same completed action
+    if (followUpState.completed?.[item.actionKey]) {
+      return;
+    }
+
+    onCompleteFollowUp(item);
+
+    flagsmith.trackEvent('follow_up_action_completed', {
+      variant: assignedVariant,
+      identity: visitorId,
+      actionKey: item.actionKey,
+      company: item.company,
+      urgency: item.urgency,
+    });
+    flagsmith.flushEvents();
   }
 
   return (
@@ -88,7 +127,7 @@ export default function Dashboard({
       <div className="stats-grid">
         <div className="stat-card">
           <span className="stat-label">Total Tracked</span>
-          <strong className="stat-value">{applications.length}</strong>
+          <strong className="stat-value">{totalApps}</strong>
         </div>
         {APPLICATION_STATUSES.map((status) => (
           <div key={status} className="stat-card">
@@ -97,6 +136,52 @@ export default function Dashboard({
           </div>
         ))}
       </div>
+
+      <section className="funnel-card" aria-label="Application Funnel">
+        <div className="funnel-header">
+          <h2>Application Funnel</h2>
+          <span className="funnel-total">
+            {totalApps} saved {totalApps === 1 ? 'record' : 'records'}
+          </span>
+        </div>
+        <div className="funnel-stages">
+          {APPLICATION_STATUSES.map((status) => {
+            const count = counts[status];
+            const pct = totalApps > 0 ? Math.round((count / totalApps) * 100) : 0;
+            return (
+              <div key={status} className="funnel-stage">
+                <div className="funnel-stage-top">
+                  <span>{status}</span>
+                  <strong>
+                    {count} ({pct}%)
+                  </strong>
+                </div>
+                <div className="funnel-bar-track" aria-hidden="true">
+                  <div
+                    className={`funnel-bar-fill ${STATUS_CLASS[status] || ''}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {isExperimentLoading ? (
+        <div className="radar-loading" role="status">
+          Checking Flagsmith experiment assignment...
+        </div>
+      ) : (
+        assignedVariant === 'followup_radar' && (
+          <FollowUpRadar
+            applications={applications}
+            followUpState={followUpState}
+            onComplete={handleCompleteAction}
+            onSnooze={onSnoozeFollowUp}
+          />
+        )
+      )}
 
       {showAddForm && (
         <form className="add-app-card" onSubmit={handleCreate}>
@@ -201,7 +286,9 @@ export default function Dashboard({
 
               <div className="app-meta">
                 <span>{app.location}</span>
-                <span>Updated {app.appliedDate}</span>
+                <span>
+                  Updated {formatShortDate(app.lastUpdatedAt || app.appliedDate)}
+                </span>
               </div>
 
               {app.notes && <p className="app-notes">{app.notes}</p>}
@@ -227,6 +314,12 @@ export default function Dashboard({
           ))}
         </div>
       )}
+
+      <ExperimentIntelligenceCenter
+        assignedVariant={assignedVariant}
+        isLoading={isExperimentLoading}
+        visitorId={visitorId}
+      />
     </section>
   );
 }
