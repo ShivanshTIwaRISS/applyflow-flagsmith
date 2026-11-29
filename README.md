@@ -4,7 +4,7 @@
 
 - **Live Deployment (Vercel):** https://applyflow-flagsmith.vercel.app/
 - **GitHub Repository:** https://github.com/ShivanshTIwaRISS/applyflow-flagsmith
-- **Demo Video:** _[Demo video link placeholder — to be added after recording]_
+- **Demo Video:** https://drive.google.com/file/d/1wUOHj80oO5dbzhZ106Aeiz1p9HSg5aah/view?usp=sharing
 
 ---
 
